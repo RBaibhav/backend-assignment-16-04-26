@@ -11,7 +11,7 @@ const tastSchema = Joi.object({
 
 const updateTastSchema = tastSchema.fork(['title', 'dueData', 'status'], (field) => field.optional());
 
-export const validateTase = (req: Request, res: Response, next: NextFunction) : void => {
+export const validateTask = (req: Request, res: Response, next: NextFunction) : void => {
   const { error } = tastSchema.validate(req.body);
   
   if (error) {
