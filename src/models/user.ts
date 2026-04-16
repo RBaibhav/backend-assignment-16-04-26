@@ -8,7 +8,12 @@ interface UserAtrributes {
   password: string
 }
 
-class User extends Model<UserAtrributes> implements UserAtrributes {
+interface UserCreationAttributes {
+  email: string;
+  password: string;
+}
+
+class User extends Model<UserAtrributes, UserCreationAttributes> implements UserAtrributes {
   public id!: string;
   public email!: string;
   public password!: string;
@@ -29,7 +34,7 @@ User.init({
     type: DataTypes.STRING,
     allowNull: false,
   }
-}, {sequelize, modelName: "User"})
+}, {sequelize, modelName: "User", timestamps: true, underscored: false})
 
 
 export default User;
