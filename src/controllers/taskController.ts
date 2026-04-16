@@ -15,17 +15,17 @@ export const createTask = async (
   }
 };
 
-export const getTasks = async (
+export const getTask = async (
   req: AuthRequest,
   res: Response,
   next: NextFunction,
 ): Promise<void> => {
   try {
-    const task = await Task.findById({ userId: req.user!.id });
+    const task = await Task.findById(req.params.id);
 
     if (!task) {
       res.status(404).json({
-        message: "Tasks not found",
+        message: "Task not found",
       });
       return;
     }
@@ -38,6 +38,19 @@ export const getTasks = async (
     }
 
     res.json(task);
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getTasks = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const tasks = await Task.find({ userId: req.user!.id });
+    res.json(tasks);
   } catch (err) {
     next(err);
   }

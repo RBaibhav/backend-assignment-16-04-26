@@ -14,9 +14,9 @@ interface UserCreationAttributes {
 }
 
 class User extends Model<UserAtrributes, UserCreationAttributes> implements UserAtrributes {
-  public id!: string;
-  public email!: string;
-  public password!: string;
+  declare id: string;
+  declare email: string;
+  declare password: string;
 }
 
 User.init({
