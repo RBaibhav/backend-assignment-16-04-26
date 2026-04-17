@@ -1,6 +1,7 @@
 import type { Response, NextFunction } from "express";
 import Task from "../models/tasks.js";
 import type { AuthRequest } from "../types/index.js";
+import { cancleReminder, scheduleReminder } from "../services/reminderService.js";
 
 export const createTask = async (
   req: AuthRequest,
@@ -9,6 +10,7 @@ export const createTask = async (
 ): Promise<void> => {
   try {
     const task = await Task.create({ ...req.body, userId: req.user!.id });
+    scheduleReminder(task.id, task.dueDate, task.title);  // schedule reminder for the created task
     res.status(201).json(task);
   } catch (err) {
     next(err);
@@ -81,6 +83,13 @@ export const updateTask = async (
     const updated = await Task.findByIdAndUpdate(req.params.id, req.body, {
       new: true,
     });
+    
+    if (updated!.status === "completed") {
+      cancleReminder(updated!.id);  // cancel reminder if the task is marked as completed
+    } else {
+      scheduleReminder(updated!.id, updated!.dueDate, updated!.title);  // reschedule reminder if the task is updated and not completed
+    }
+
     res.json(updated);
   } catch (err) {
     next(err);
@@ -93,7 +102,17 @@ export const deleteTask = async (
   next: NextFunction,
 ): Promise<void> => {
   try {
-    const task = await Task.findById(req.params.id);
+    const {id} = req.params;
+
+    if (typeof id !== "string") {
+      res.status(400).json({
+        message: "Invalid task ID",
+      });
+      return;
+    }
+
+    cancleReminder(id);
+    const task = await Task.findById(id);
 
     if (!task) {
       res.status(404).json({
