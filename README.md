@@ -108,6 +108,20 @@ backend-intern-CONVERSELY/
 ### 6. Task Ownership Enforcement
 - Every task write/read operation first fetches the task, checks `task.userId === req.user.id`, and returns `403 Forbidden` if they don't match—even before performing the operation.
 
+### 7. Assignment 3: Task Categorization & Tags (Dynamic vs Global)
+- **Design Choice:** Categories and Tags are dynamically created by the user (schema includes `userId`), rather than being globally predefined constants.
+- **Justification:** Task management is inherently personal. A student might want categories like "Math" and "Science", while a software engineer wants "Bug Fixes" and "Features". Dynamically allowing users to create their own labels provides the necessary flexibility for a real-world SaaS application.
+
+### 8. Assignment 3: Reminder Scheduling (`node-schedule`)
+- Used `node-schedule` with an in-memory `Map<taskId, Job>`.
+- When a task is created or updated, we calculate `dueDate - 1 hour`. If it's in the future, we schedule a job and store the reference in the map.
+- If a task is updated or deleted, we use the `taskId` to fetch the previous job from the Map and `.cancel()` it before rescheduling, avoiding memory leaks and multiple triggers.
+
+### 9. Assignment 3: Webhook Retry Logic
+- Created an exponential backoff algorithm wrapped in a `try/catch` block.
+- Implemented a standard sleep function leveraging Node's `setTimeout` Promise wrapper.
+- Attempts `POST` requests to `WEBHOOK_URL` when task status changes to `completed`. Wait times multiply per attempt (2s, 4s, 8s) if requests throw `ECONNREFUSED` or server errors.
+
 ---
 
 ## ✅ Prerequisites
@@ -209,6 +223,7 @@ This compiles TypeScript to `dist/` and runs the compiled output.
 | `PG_PASSWORD`   | PostgreSQL password                      | `yourpassword`                        |
 | `PG_DATABASE`   | PostgreSQL database name                 | `taskmanager`                         |
 | `MONGO_URL`     | MongoDB connection string                | `mongodb://localhost:27017/taskmanager`|
+| `WEBHOOK_URL`     | URL for the simulated external analytics webhook | `https://webhook.site/my-uid`|
 
 ---
 
@@ -345,6 +360,8 @@ Creates a new task for the authenticated user.
 | `description` | string | ❌       | Optional                            |
 | `dueDate`     | string | ✅       | ISO 8601 date (`YYYY-MM-DDTHH:mm:ssZ`) |
 | `status`      | string | ❌       | `"pending"` or `"completed"` (default: `"pending"`) |
+| `categoryId`  | string | ❌       | MongoDB ObjectId referencing a Category |
+| `tagIds`      | array  | ❌       | Array of MongoDB ObjectIds referencing Tags |
 
 **Success Response — `201 Created`:**
 
@@ -373,6 +390,10 @@ Creates a new task for the authenticated user.
 #### `GET /api/tasks` 🔒
 
 Returns all tasks belonging to the authenticated user.
+
+**Query Parameters (Optional):**
+- `?category=<categoryId>` to filter by a specific Category
+- `?tags=<tagId1>,<tagId2>` to filter by one or more Tags (returns tasks containing any of the provided tags)
 
 **Success Response — `200 OK`:**
 
@@ -445,6 +466,8 @@ Partially updates a task. All fields are optional.
 | `description` | string | ❌       | Optional                            |
 | `dueDate`     | string | ❌       | ISO 8601 date                       |
 | `status`      | string | ❌       | `"pending"` or `"completed"`        |
+| `categoryId`  | string | ❌       | MongoDB ObjectId referencing a Category |
+| `tagIds`      | array  | ❌       | Array of MongoDB ObjectIds referencing Tags |
 
 **Success Response — `200 OK`:**
 
@@ -490,6 +513,26 @@ Deletes a task by its `_id`.
 |--------|------------------------------|-------------------------------------|
 | `403`  | Task belongs to another user | `{ "message": "Forbidden" }`        |
 | `404`  | Task not found               | `{ "message": "Task not found" }`   |
+
+---
+
+### Category Endpoints 🔒
+
+*Requires `Authorization: Bearer <token>`*
+
+- `POST /api/categories` — Create a new category (`body: { "name": "Work" }`)
+- `GET /api/categories` — Get all user categories
+- `PATCH /api/categories/:id` — Update category
+- `DELETE /api/categories/:id` — Delete category
+
+### Tag Endpoints 🔒
+
+*Requires `Authorization: Bearer <token>`*
+
+- `POST /api/tags` — Create a new tag (`body: { "name": "Urgent" }`)
+- `GET /api/tags` — Get all user tags
+- `PATCH /api/tags/:id` — Update tag
+- `DELETE /api/tags/:id` — Delete tag
 
 ---
 
