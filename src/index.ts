@@ -6,7 +6,8 @@ import sequelize from './config/postgres.js';
 import authRoutes from './routes/authRoutes.js';
 import taskRoutes from './routes/taskRoutes.js';
 import errorMiddleware from './middleware/errorMiddleware.js';
-import { log } from 'node:console';
+import categoryRoutes from './routes/categoryRoutes.js';
+import tagRoutes from './routes/tagRoutes.js';
 
 
 const app = express();
@@ -16,6 +17,7 @@ app.use(express.json());
 
 app.use('/api/auth', authRoutes);
 app.use('/api/tasks', taskRoutes);
+app.use('/api/categories', categoryRoutes);
 
 app.use(errorMiddleware);
 
@@ -36,7 +38,7 @@ const start =  async (): Promise<void> => {
     });
     
   } catch (error) { 
-    log("Error starting server:", error);
+    console.log("Error starting server:", error);
     process.exit(1);
   }
 }
