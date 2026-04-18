@@ -52,7 +52,19 @@ export const getTasks = async (
   next: NextFunction,
 ): Promise<void> => {
   try {
-    const tasks = await Task.find({ userId: req.user!.id });
+    const { tags, category } = req.query;
+    const query : any = { userId: req.user!.id };
+
+    if (tags && typeof tags === "string") {
+      const tagsArray = tags.split(",");
+      query.tagIds = { $in: tagsArray }; 
+    }
+    
+    if (category) {
+      query.categoryId = category;
+    }
+
+    const tasks = await Task.find(query);
     res.json(tasks);
   } catch (err) {
     next(err);
