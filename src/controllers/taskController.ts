@@ -2,6 +2,7 @@ import type { Response, NextFunction } from "express";
 import Task from "../models/tasks.js";
 import type { AuthRequest } from "../types/index.js";
 import { cancleReminder, scheduleReminder } from "../services/reminderService.js";
+import { sendWebhook } from "../services/webhookService.js";
 
 export const createTask = async (
   req: AuthRequest,
@@ -85,6 +86,7 @@ export const updateTask = async (
     });
     
     if (updated!.status === "completed") {
+      sendWebhook(updated!.id, updated!.title, new Date(), updated!.userId);  // send webhook if the task is marked as completed
       cancleReminder(updated!.id);  // cancel reminder if the task is marked as completed
     } else {
       scheduleReminder(updated!.id, updated!.dueDate, updated!.title);  // reschedule reminder if the task is updated and not completed
