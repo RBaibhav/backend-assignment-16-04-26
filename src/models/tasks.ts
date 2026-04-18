@@ -1,5 +1,4 @@
-import { Document, model, Schema } from "mongoose";
-import { timeStamp } from "node:console";
+import { Document, model, Schema, Types } from "mongoose";
 
 export interface ITask extends Document {
   userId: string;
@@ -7,6 +6,8 @@ export interface ITask extends Document {
   description?: string;
   dueDate: Date;
   status: "pending" | "completed";
+  categoryId: Types.ObjectId;
+  tagIds: Types.ObjectId[];
 }
 
 const taskSchema = new Schema<ITask>(
@@ -20,6 +21,8 @@ const taskSchema = new Schema<ITask>(
       enum: ["pending", "completed"],
       default: "pending",
     },
+    tagIds: [{ type: Schema.Types.ObjectId, ref: "Tag" }],
+    categoryId: { type: Schema.Types.ObjectId, ref: "Category" },
   },
   { timestamps: true },
 );
