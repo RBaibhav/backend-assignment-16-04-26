@@ -6,6 +6,8 @@ const tastSchema = Joi.object({
   description: Joi.string().optional(),
   dueDate: Joi.date().iso().required(),
   status: Joi.string().valid("pending", "completed").default("pending"),
+  categoryId: Joi.string().optional(),
+  tagIds: Joi.array().items(Joi.string()).optional(),
 });
 
 const updateTastSchema = tastSchema.fork(
